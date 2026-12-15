@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { QuizRunner } from "@/components/QuizRunner";
+import { getSpeechPrefs } from "@/lib/speech/prefs";
 import {
   selectQuestions,
   shuffle,
@@ -37,7 +38,10 @@ export default async function QuizPage({
 }) {
   const profile = await requireProfile("student");
   const supabase = createClient();
-  const stepOne = await hasFeature(supabase, profile.id, "steg1");
+  const [stepOne, speech] = await Promise.all([
+    hasFeature(supabase, profile.id, "steg1"),
+    getSpeechPrefs(supabase, profile.id),
+  ]);
   const canPause = stepOne || (await hasFeature(supabase, profile.id, "fortsatt"));
   const source = stepOne && (searchParams.kalla === "testkort" || searchParams.kalla === "rekommendation")
     ? searchParams.kalla
@@ -57,6 +61,7 @@ export default async function QuizPage({
           canPause
           resume={resumed.resume}
           showSummary={stepOne}
+          speech={speech}
         />
       );
     }
@@ -197,6 +202,7 @@ export default async function QuizPage({
       canPause={canPause}
       source={source}
       showSummary={stepOne}
+      speech={speech}
     />
   );
 }

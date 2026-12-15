@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { updateOwnFeedbackTimingAction } from "@/app/actions/studentSettings";
+import { updateOwnFeedbackTimingAction, updateOwnReadingAction } from "@/app/actions/studentSettings";
 import { Icon } from "@/components/Icon";
 
 export default async function ElevInstallningarPage({
@@ -14,7 +14,7 @@ export default async function ElevInstallningarPage({
 
   const { data: prefs } = await supabase
     .from("student_preferences")
-    .select("feedback_timing")
+    .select("feedback_timing, reading_aloud, reading_rate")
     .eq("student_id", profile.id)
     .maybeSingle();
 
@@ -77,6 +77,50 @@ export default async function ElevInstallningarPage({
               </span>
             </span>
           </label>
+        </div>
+
+        <button type="submit" className="btn-primary w-full">
+          <Icon name="spara" />
+          Spara
+        </button>
+      </form>
+
+      <form action={updateOwnReadingAction} className="notebook-card mt-6 space-y-4 p-6">
+        <div>
+          <p className="field-label">Uppläsning</p>
+          <p className="mt-1 mb-3 text-xs text-navy/50">
+            Tryck på högtalaren vid en fråga för att höra den. Du kan också få varje fråga uppläst direkt.
+          </p>
+          <label className="flex items-start gap-3 rounded-xl border-2 border-sand-deep p-3 has-[:checked]:border-ocean">
+            <input
+              type="checkbox"
+              name="reading_aloud"
+              defaultChecked={Boolean(prefs?.reading_aloud)}
+              className="mt-1 h-4 w-4"
+            />
+            <span>
+              <span className="block font-medium text-navy">Läs upp automatiskt</span>
+              <span className="block text-xs text-navy/50">
+                Varje ny fråga läses upp när den visas. Bra när du vill lyssna, till exempel i bilen.
+              </span>
+            </span>
+          </label>
+        </div>
+
+        <div>
+          <label htmlFor="reading_rate" className="field-label">
+            Takt
+          </label>
+          <select
+            id="reading_rate"
+            name="reading_rate"
+            defaultValue={(prefs?.reading_rate as string) ?? "normal"}
+            className="field-input"
+          >
+            <option value="calm">Lugn</option>
+            <option value="normal">Normal</option>
+            <option value="fast">Snabb</option>
+          </select>
         </div>
 
         <button type="submit" className="btn-primary w-full">

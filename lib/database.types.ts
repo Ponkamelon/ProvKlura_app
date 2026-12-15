@@ -450,6 +450,7 @@ export type Database = {
           predictable_ui: boolean;
           questions_per_session: number;
           reading_aloud: boolean;
+          reading_rate: string;
           sound_mode: string;
           student_id: string;
           study_optimization_mode: string | null;
@@ -471,6 +472,7 @@ export type Database = {
           predictable_ui?: boolean;
           questions_per_session?: number;
           reading_aloud?: boolean;
+          reading_rate?: string;
           sound_mode?: string;
           student_id: string;
           study_optimization_mode?: string | null;
@@ -492,6 +494,7 @@ export type Database = {
           predictable_ui?: boolean;
           questions_per_session?: number;
           reading_aloud?: boolean;
+          reading_rate?: string;
           sound_mode?: string;
           student_id?: string;
           study_optimization_mode?: string | null;

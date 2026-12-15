@@ -224,15 +224,37 @@ export default async function AnpassningarPage({
             </div>
           </div>
 
-          <label className="flex items-center gap-2 text-sm text-navy">
-            <input
-              type="checkbox"
-              name="reading_aloud"
-              defaultChecked={Boolean(p.reading_aloud)}
-              className="h-4 w-4 rounded border-sand-deep"
-            />
-            Uppläsning av frågor och svarsalternativ
-          </label>
+          <div>
+            <label className="flex items-center gap-2 text-sm text-navy">
+              <input
+                type="checkbox"
+                name="reading_aloud"
+                defaultChecked={Boolean(p.reading_aloud)}
+                className="h-4 w-4 rounded border-sand-deep"
+              />
+              Läs upp frågor och svarsalternativ automatiskt
+            </label>
+            <p className="mt-1 ml-6 text-xs text-navy/50">
+              Högtalarknappen vid varje fråga finns alltid. Med automatisk uppläsning läses varje ny fråga upp
+              när den visas. På iPhone behöver eleven trycka en gång först.
+            </p>
+          </div>
+
+          <div>
+            <label htmlFor="reading_rate" className="field-label">
+              Uppläsningstakt
+            </label>
+            <select
+              id="reading_rate"
+              name="reading_rate"
+              defaultValue={(p.reading_rate as string) ?? "normal"}
+              className="field-input"
+            >
+              <option value="calm">Lugn</option>
+              <option value="normal">Normal</option>
+              <option value="fast">Snabb</option>
+            </select>
+          </div>
 
           <label className="flex items-center gap-2 text-sm text-navy">
             <input

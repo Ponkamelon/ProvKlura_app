@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
+import { getSpeechPrefs } from "@/lib/speech/prefs";
 import { QuizRunner } from "@/components/QuizRunner";
 import { hasFeature } from "@/lib/features";
 import { getPointStatuses } from "@/lib/knowledge/status";
@@ -32,6 +33,7 @@ export default async function RepeteraPage({ searchParams }: { searchParams: { f
   const profile = await requireProfile("student");
   const supabase = createClient();
   if (!(await hasFeature(supabase, profile.id, "steg1"))) redirect("/elev");
+  const speech = await getSpeechPrefs(supabase, profile.id);
 
   if (searchParams.fortsatt && UUID_RE.test(searchParams.fortsatt)) {
     const resumed = await loadResumedAttempt(supabase, profile.id, null, searchParams.fortsatt);
@@ -47,6 +49,7 @@ export default async function RepeteraPage({ searchParams }: { searchParams: { f
           resume={resumed.resume}
           source="rekommendation"
           showSummary
+          speech={speech}
         />
       );
     }
@@ -125,6 +128,7 @@ export default async function RepeteraPage({ searchParams }: { searchParams: { f
       canPause
       source="rekommendation"
       showSummary
+      speech={speech}
     />
   );
 }

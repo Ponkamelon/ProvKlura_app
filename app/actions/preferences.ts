@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
+import { toSpeechRate } from "@/lib/speech/text";
 
 async function assertOwnsStudent(studentId: string) {
   const profile = await requireProfile("admin");
@@ -38,6 +39,8 @@ const PRESETS: Record<string, Record<string, unknown>> = {
     animation_level: "minimal",
     sound_mode: "feedback",
     visual_effect_level: "minimal",
+    reading_aloud: false,
+    reading_rate: "normal",
     predictable_ui: false,
   },
   lugn: {
@@ -53,6 +56,8 @@ const PRESETS: Record<string, Record<string, unknown>> = {
     animation_level: "off",
     sound_mode: "off",
     visual_effect_level: "minimal",
+    reading_aloud: false,
+    reading_rate: "normal",
     predictable_ui: true,
   },
   lasstod: {
@@ -67,6 +72,7 @@ const PRESETS: Record<string, Record<string, unknown>> = {
     feedback_mode: "result_and_explanation",
     feedback_timing: "immediate",
     reading_aloud: true,
+    reading_rate: "calm",
     predictable_ui: false,
   },
   struktur: {
@@ -82,6 +88,8 @@ const PRESETS: Record<string, Record<string, unknown>> = {
     animation_level: "off",
     sound_mode: "off",
     visual_effect_level: "minimal",
+    reading_aloud: false,
+    reading_rate: "normal",
     predictable_ui: true,
   },
 };
@@ -116,6 +124,7 @@ export async function updatePreferencesAction(studentId: string, formData: FormD
       animation_level: String(formData.get("animation_level") ?? "normal"),
       sound_mode: String(formData.get("sound_mode") ?? "off"),
       reading_aloud: checkbox("reading_aloud"),
+      reading_rate: toSpeechRate(formData.get("reading_rate")),
       visual_effect_level: String(formData.get("visual_effect_level") ?? "normal"),
       predictable_ui: checkbox("predictable_ui"),
     })

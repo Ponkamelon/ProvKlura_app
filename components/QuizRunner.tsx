@@ -16,6 +16,9 @@ import type { RoundSummary } from "@/lib/quiz/summary";
 import { Medal, medalForPercent } from "@/components/Medal";
 import { Icon } from "@/components/Icon";
 import { RenewalRequestButton } from "@/components/RenewalRequestButton";
+import { useSpeech } from "@/lib/speech/useSpeech";
+import { useWakeLock } from "@/lib/speech/useWakeLock";
+import { RATE_VALUE, optionLetter, questionSpeechParts, type SpeechRate } from "@/lib/speech/text";
 
 type QuizQuestion = {
   id: string;
@@ -43,6 +46,7 @@ export function QuizRunner({
   resume,
   source = "testsida",
   showSummary = false,
+  speech,
 }: {
   /** null för blandad repetition, som hämtar frågor från flera test. */
   studySetId: string | null;
@@ -60,6 +64,8 @@ export function QuizRunner({
   source?: "testsida" | "testkort" | "rekommendation";
   /** Tydligt avslut med insats, resultat och nästa steg (steg 1). */
   showSummary?: boolean;
+  /** Uppläsning: läs upp varje ny fråga automatiskt, och i vilken takt. */
+  speech?: { autoRead: boolean; rate: SpeechRate };
 }) {
   const answeredIds = new Set(resume?.answered.map((a) => a.id) ?? []);
   const firstOpen = resume ? questions.findIndex((q) => !answeredIds.has(q.id)) : 0;
@@ -86,6 +92,36 @@ export function QuizRunner({
   const current = questions[index];
   const showImmediateFeedback = feedbackTiming === "immediate";
   const isLastQuestion = index + 1 >= questions.length;
+
+  // Uppläsning (kravspec Uppläsning, steg 1). Knappen döljs helt där
+  // webbläsaren saknar talstöd.
+  const autoRead = speech?.autoRead ?? false;
+  const { isSupported: canSpeak, isSpeaking, unlocked, speak, stop } = useSpeech(
+    RATE_VALUE[speech?.rate ?? "normal"],
+  );
+  const spokenOptions = (q: QuizQuestion) =>
+    q.question_type === "multiple_choice"
+      ? q.answer_options ?? []
+      : q.question_type === "true_false"
+        ? ["Sant", "Falskt"]
+        : null;
+  const readCurrent = () => speak(questionSpeechParts(current.question, spokenOptions(current)));
+  const toggleReading = () => (isSpeaking ? stop() : readCurrent());
+
+  // Läs upp automatiskt: varje ny fråga läses när den visas. På iPhone
+  // krävs ett första tryck (knappen "Starta uppläsningen" nedan).
+  useEffect(() => {
+    if (!autoRead || !canSpeak || loading || finished || !current) return;
+    readCurrent();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoRead, canSpeak, loading, finished, index]);
+
+  useEffect(() => {
+    if (finished) stop();
+  }, [finished, stop]);
+
+  // Skärmen hålls vaken under ett pass med automatisk uppläsning.
+  useWakeLock(autoRead && canSpeak && !loading && !finished);
 
   useEffect(() => {
     if (resume) {
@@ -148,6 +184,7 @@ export function QuizRunner({
 
   async function handlePrimaryAction() {
     if (!selected || submitting) return;
+    stop();
     setSubmitting(true);
     try {
       if (showImmediateFeedback) {
@@ -354,16 +391,51 @@ export function QuizRunner({
             className="mx-auto mb-4 max-h-64 w-auto rounded-xl border border-sand-deep bg-white object-contain"
           />
         )}
-        <p className="text-lg font-medium text-navy">{current.question}</p>
+        {autoRead && canSpeak && !unlocked && (
+          <button
+            type="button"
+            onClick={readCurrent}
+            className="mb-4 flex w-full items-center justify-center gap-2 rounded-xl bg-ocean/10 px-4 py-3 text-sm font-medium text-ocean-dark"
+          >
+            <Icon name="lyssna" />
+            Starta uppläsningen
+          </button>
+        )}
+        <div className="flex items-start gap-3">
+          <p className="flex-1 text-lg font-medium text-navy">{current.question}</p>
+          {canSpeak && (
+            <button
+              type="button"
+              onClick={toggleReading}
+              aria-pressed={isSpeaking}
+              aria-label={isSpeaking ? "Stoppa uppläsningen" : "Läs upp frågan"}
+              title={isSpeaking ? "Stoppa uppläsningen" : "Läs upp frågan"}
+              className={
+                "flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 transition-colors " +
+                (isSpeaking
+                  ? "border-ocean bg-ocean text-white"
+                  : "border-sand-deep bg-white text-ocean hover:border-ocean")
+              }
+            >
+              <Icon name={isSpeaking ? "stoppa" : "lyssna"} />
+            </button>
+          )}
+        </div>
+        {autoRead && canSpeak && !unlocked && (
+          <p className="mt-1 text-xs text-navy/50">Hörs inget? Stäng av ljudlöst läge på telefonen.</p>
+        )}
 
         <div className="mt-6 space-y-2">
           {current.question_type === "multiple_choice" &&
-            current.answer_options?.map((opt) => (
+            current.answer_options?.map((opt, i) => (
               <button
                 key={opt}
                 type="button"
                 disabled={!!feedback}
-                onClick={() => setSelected(opt)}
+                onClick={() => {
+                  stop();
+                  setSelected(opt);
+                }}
                 className={
                   "w-full rounded-xl border-2 px-4 py-3 text-left transition-colors " +
                   (feedback
@@ -377,17 +449,21 @@ export function QuizRunner({
                       : "border-sand-deep hover:border-ocean")
                 }
               >
+                <span className="mr-2 font-mono text-sm text-navy/40">{optionLetter(i)}</span>
                 {opt}
               </button>
             ))}
 
           {current.question_type === "true_false" &&
-            ["Sant", "Falskt"].map((opt) => (
+            ["Sant", "Falskt"].map((opt, i) => (
               <button
                 key={opt}
                 type="button"
                 disabled={!!feedback}
-                onClick={() => setSelected(opt)}
+                onClick={() => {
+                  stop();
+                  setSelected(opt);
+                }}
                 className={
                   "w-full rounded-xl border-2 px-4 py-3 text-left transition-colors " +
                   (feedback
@@ -401,6 +477,7 @@ export function QuizRunner({
                       : "border-sand-deep hover:border-ocean")
                 }
               >
+                <span className="mr-2 font-mono text-sm text-navy/40">{optionLetter(i)}</span>
                 {opt}
               </button>
             ))}
