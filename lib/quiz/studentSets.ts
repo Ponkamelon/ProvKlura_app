@@ -1,6 +1,6 @@
 type Client = ReturnType<typeof import("@/lib/supabase/server").createClient>;
 
-/** Elevens tilldelade quiztest (inte Skrivklura), med provdatum från tilldelningen. */
+/** Elevens tilldelade quiztest (inte Skrivklura eller berättelser), med provdatum från tilldelningen. */
 export type StudentQuizSet = {
   id: string;
   title: string;
@@ -38,7 +38,7 @@ export async function getStudentQuizSets(supabase: Client, studentId: string): P
   const result: StudentQuizSet[] = [];
   for (const r of (data ?? []) as unknown as Row[]) {
     const s = r.study_sets;
-    if (!s || s.status !== "published" || s.set_type === "skriv" || seen.has(s.id)) continue;
+    if (!s || s.status !== "published" || s.set_type === "skriv" || s.set_type === "berattelse" || seen.has(s.id)) continue;
     seen.add(s.id);
     result.push({
       id: s.id,

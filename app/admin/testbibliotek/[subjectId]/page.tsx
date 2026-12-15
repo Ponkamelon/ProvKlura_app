@@ -19,7 +19,7 @@ import { getSetAreas } from "@/lib/knowledge/points";
 type StudySetRow = {
   id: string;
   title: string;
-  set_type: "deltest" | "sluttest" | "ovrigt" | "skriv";
+  set_type: "deltest" | "sluttest" | "ovrigt" | "skriv" | "berattelse";
   sort_order: number;
 };
 
@@ -126,6 +126,7 @@ export default async function TestbibliotekSubjectPage({
   const deltester = studySets.filter((s) => s.set_type === "deltest");
   const sluttest = studySets.filter((s) => s.set_type === "sluttest");
   const skrivovningar = studySets.filter((s) => s.set_type === "skriv");
+  const berattelser = studySets.filter((s) => s.set_type === "berattelse");
   // Ett rent Skrivklura-ämne har inga quiz — visa då inte tomma rubriker.
   const onlyWriting = skrivovningar.length > 0 && !deltester.length && !sluttest.length;
 
@@ -135,6 +136,7 @@ export default async function TestbibliotekSubjectPage({
     const availableStudents = (students ?? []).filter((s) => !sharedStudentIds.has(s.id));
 
     const isWriting = set.set_type === "skriv";
+    const isStory = set.set_type === "berattelse";
 
     return (
       <div
@@ -164,6 +166,10 @@ export default async function TestbibliotekSubjectPage({
           <p className="mt-1 text-sm text-navy/60">
             Lär → Träna → Testa. Eleven väljer 5, 10 eller 20 minuter.
           </p>
+        ) : isStory ? (
+          <p className="mt-1 text-sm text-navy/60">
+            Sex kapitel att lyssna på och en slutboss. Eleven samlar upp till 20 stjärnor. Du ser framstegen på elevens sida.
+          </p>
         ) : (
           <p className="mt-1 text-sm">
             <Link href={`/admin/omformulera/${set.id}`} className="inline-flex items-center gap-1 font-medium text-ocean hover:underline">
@@ -173,7 +179,7 @@ export default async function TestbibliotekSubjectPage({
           </p>
         )}
 
-        {!isWriting && (
+        {!isWriting && !isStory && (
           <RenewalBanner
             studySetId={set.id}
             requests={renewalsBySet.get(set.id) ?? []}
@@ -201,7 +207,7 @@ export default async function TestbibliotekSubjectPage({
           </div>
         )}
 
-        {!isWriting && shares.length > 0 && (
+        {!isWriting && !isStory && shares.length > 0 && (
           <details className="mt-3">
             <summary className="cursor-pointer text-sm font-medium text-ocean">
               Provdatum
@@ -284,6 +290,20 @@ export default async function TestbibliotekSubjectPage({
           </h2>
           <div className="mt-4 space-y-3">
             {skrivovningar.map((set) => (
+              <TestRow key={set.id} set={set} />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {berattelser.length > 0 && (
+        <section className="mt-8">
+          <h2 className="font-display text-xl font-semibold text-navy">
+            Berättelser
+          </h2>
+          <p className="mt-1 text-sm text-navy/60">Lyssna, minns och samla stjärnor. Bra för den som lär sig bäst genom att höra.</p>
+          <div className="mt-4 space-y-3">
+            {berattelser.map((set) => (
               <TestRow key={set.id} set={set} />
             ))}
           </div>

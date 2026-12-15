@@ -6,6 +6,9 @@ import { NutidProgressView } from "@/components/NutidProgressView";
 import { computeProgress, type AttemptRow } from "@/lib/nutid/progress";
 import { Icon } from "@/components/Icon";
 import { StudentAssignments, type AssignmentRow } from "@/components/StudentAssignments";
+import { getStudentStories } from "@/lib/story/data";
+import { StoryMeter } from "@/components/story/StoryMeter";
+import { StoryTimeline } from "@/components/story/StoryTimeline";
 
 export default async function StudentDetailPage({
   params,
@@ -125,6 +128,9 @@ export default async function StudentDetailPage({
       )
     : null;
 
+  // Bilplugg: samma mätare som eleven ser, plus stjärnor per kapitel.
+  const stories = await getStudentStories(supabase, student.id);
+
   return (
     <div>
       <Link href="/admin/elever" className="link-back">
@@ -172,6 +178,19 @@ export default async function StudentDetailPage({
         firstName={(student.display_name ?? "eleven").split(" ")[0]}
         rows={assignmentRows}
       />
+
+      {stories.map((story) => (
+        <section key={story.id} className="notebook-card mt-10 p-5">
+          <p className="text-xs font-semibold uppercase tracking-wide text-navy/60">Berättelse</p>
+          <h2 className="font-display text-xl font-semibold text-navy">{story.title}</h2>
+          <div className="mt-3 max-w-md">
+            <StoryMeter stars={story.totalStars} />
+          </div>
+          <div className="mt-4">
+            <StoryTimeline chapters={story.chapters} />
+          </div>
+        </section>
+      ))}
 
       <section className="nutid-card mt-10 p-5">
         <div className="flex flex-wrap items-baseline justify-between gap-2">

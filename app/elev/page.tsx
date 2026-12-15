@@ -17,6 +17,8 @@ import { getStudentQuizSets } from "@/lib/quiz/studentSets";
 import { getPointStatuses, countStatuses, type PointStatusRow } from "@/lib/knowledge/status";
 import { duePoints, MIXED_ROUND_SIZE, RESTART_AFTER_DAYS } from "@/lib/quiz/mixedRound";
 import { compareByExam, daysUntil, examLabel } from "@/lib/quiz/examDate";
+import { getStudentStories } from "@/lib/story/data";
+import { StoryCard } from "@/components/story/StoryCard";
 
 /** Högst så här många testkort visas direkt (kravspec avsnitt 2). */
 const CARDS_SHOWN = 3;
@@ -56,14 +58,12 @@ export default async function ElevDashboard({ searchParams }: { searchParams: { 
   // /elev/nationella — visas bara som en genväg härifrån.
   // Skrivövningar som föräldern gjort själv (inte officiella) visas också
   // bara under Skrivklura, aldrig som quiz.
-  const studySets = (allStudySets ?? []).filter(
-    (s) => !s.is_official && s.set_type !== "skriv",
-  );
+  // Berättelser (Bilplugg) har ett eget kort och egna sidor.
+  const isQuiz = (s: { set_type: string }) => s.set_type !== "skriv" && s.set_type !== "berattelse";
+  const studySets = (allStudySets ?? []).filter((s) => !s.is_official && isQuiz(s));
   // Skrivklura (set_type = 'skriv') är också officiellt innehåll men har
   // sin egen sida, /elev/skrivklura, och räknas inte som nationella prov.
-  const hasNationella = (allStudySets ?? []).some(
-    (s) => s.is_official && s.set_type !== "skriv",
-  );
+  const hasNationella = (allStudySets ?? []).some((s) => s.is_official && isQuiz(s));
   const hasSkrivklura = (allStudySets ?? []).some((s) => s.set_type === "skriv");
 
   const chapterIds = [...new Set(studySets.map((s) => s.chapter_id))];
@@ -106,10 +106,10 @@ export default async function ElevDashboard({ searchParams }: { searchParams: { 
   const updatedSetIds = await getUpdatedStudySetIds(
     supabase,
     profile.id,
-    (allStudySets ?? []).filter((s) => s.set_type !== "skriv").map((s) => s.id),
+    (allStudySets ?? []).filter(isQuiz).map((s) => s.id),
   );
   const nationellaUpdated = (allStudySets ?? []).some(
-    (s) => s.is_official && s.set_type !== "skriv" && updatedSetIds.has(s.id),
+    (s) => s.is_official && isQuiz(s) && updatedSetIds.has(s.id),
   );
 
   // Har eleven redan gjort klart något kryss den här veckan?
@@ -137,6 +137,12 @@ export default async function ElevDashboard({ searchParams }: { searchParams: { 
   const resumable = stepOne || (await hasFeature(supabase, profile.id, "fortsatt"))
     ? await getResumableAttempt(supabase, profile.id)
     : null;
+
+  // Bilplugg: berättelser med framstegsmätare.
+  const stories = (allStudySets ?? []).some((s) => s.set_type === "berattelse")
+    ? await getStudentStories(supabase, profile.id)
+    : [];
+  const storyCards = stories.map((story) => <StoryCard key={story.id} story={story} />);
 
   // Mätning (steg 0): besök på startsidan, så att startgraden kan räknas.
   await logEvent(supabase, "home_viewed");
@@ -183,6 +189,8 @@ export default async function ElevDashboard({ searchParams }: { searchParams: { 
           goals={(goalRows ?? []) as { target_days: number; valid_from: string }[]}
           today={today}
         />
+
+        {storyCards}
 
         <section className="mt-8" aria-labelledby="mina-prov">
           <h2 id="mina-prov" className="text-xs font-semibold uppercase tracking-wide text-navy/60">
@@ -296,6 +304,8 @@ export default async function ElevDashboard({ searchParams }: { searchParams: { 
         today={stockholmTodayIso()}
       />
 
+      {storyCards}
+
       {hasNationella && (
         <Link
           href="/elev/nationella"
@@ -359,7 +369,7 @@ export default async function ElevDashboard({ searchParams }: { searchParams: { 
 
       {!studySets.length ? (
         <p className="mt-6 text-navy/70">
-          {hasNationella || hasSkrivklura
+          {hasNationella || hasSkrivklura || stories.length
             ? "Inga andra pluggprojekt tilldelade än."
             : "Inga pluggprojekt tilldelade än. När din admin lägger till ett prov dyker det upp här."}
         </p>

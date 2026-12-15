@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { Medal, medalForPercent } from "@/components/Medal";
@@ -31,6 +32,8 @@ export default async function QuizStartPage({
   }
 
   const studySet = rawStudySet as unknown as StudySetWithChapter;
+  // Berättelser körs i sin egen vy, kapitel för kapitel.
+  if ((rawStudySet as { set_type?: string }).set_type === "berattelse") redirect(`/elev/berattelse/${studySet.id}`);
 
   const { count: publishedCount } = await supabase
     .from("questions")

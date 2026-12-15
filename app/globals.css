@@ -220,3 +220,39 @@
     @apply w-full rounded-xl border border-sand-deep bg-white px-4 py-3 text-navy placeholder:text-navy/40 focus:border-ocean focus:outline-none;
   }
 }
+
+/* Bilplugg: konfetti vid ny nivå (högst två sekunder). */
+@keyframes story-confetti-fall {
+  0% {
+    transform: translateY(-10vh) rotate(0deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(105vh) rotate(540deg);
+    opacity: 0.8;
+  }
+}
+
+.story-confetti {
+  animation-name: story-confetti-fall;
+  animation-timing-function: ease-in;
+  animation-fill-mode: forwards;
+}
+
+@keyframes story-pop {
+  0% {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.15);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.story-pop {
+  animation: story-pop 0.5s ease-out both;
+}

@@ -24,6 +24,8 @@ export async function getResumableAttempt(supabase: Client, studentId: string): 
     .select("id, study_set_id, mode, status, question_ids, last_activity_at, answers(count), study_sets(title)")
     .eq("student_id", studentId)
     .in("status", ["paused", "active"])
+    // Berättelsens snabbfrågor fortsätter man i själva kapitlet.
+    .neq("mode", "story")
     .is("completed_at", null)
     .not("question_ids", "is", null)
     .gte("last_activity_at", since)

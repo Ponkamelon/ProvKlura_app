@@ -24,6 +24,13 @@ function pickSwedishVoice(): SpeechSynthesisVoice | null {
   );
 }
 
+export type SpeakOptions = {
+  /** Anropas när en textdel börjar läsas, med dess plats i listan. */
+  onPart?: (index: number) => void;
+  /** Anropas när hela uppläsningen är klar (inte när den avbryts). */
+  onDone?: () => void;
+};
+
 export function useSpeech(rate = 1) {
   const [isSupported, setSupported] = useState(false);
   const [isSpeaking, setSpeaking] = useState(false);
@@ -55,7 +62,7 @@ export function useSpeech(rate = 1) {
   }, []);
 
   const speak = useCallback(
-    (input: string | SpeechPart[]) => {
+    (input: string | SpeechPart[], options?: SpeakOptions) => {
       if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
       const parts = typeof input === "string" ? [input] : input;
       const synth = window.speechSynthesis;
@@ -70,6 +77,7 @@ export function useSpeech(rate = 1) {
         if (gen !== generation.current) return;
         if (i >= parts.length) {
           setSpeaking(false);
+          options?.onDone?.();
           return;
         }
         const part = parts[i];
@@ -87,6 +95,7 @@ export function useSpeech(rate = 1) {
           setUnlocked(true);
         };
         utterance.onend = () => next(i + 1);
+        options?.onPart?.(i);
         utterance.onerror = (e) => {
           if (gen !== generation.current) return;
           // Blockerat (inget tryck än på iPhone) eller annat fel: avsluta tyst.

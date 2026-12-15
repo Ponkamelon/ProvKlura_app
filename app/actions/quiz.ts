@@ -9,8 +9,8 @@ import { logEvent } from "@/lib/events/log";
 import { buildRoundSummary, type RoundSummary } from "@/lib/quiz/summary";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const MODES = ["test", "short", "mistakes", "mixed"] as const;
-const SOURCES = ["testsida", "testkort", "rekommendation", "fortsatt"] as const;
+const MODES = ["test", "short", "mistakes", "mixed", "story"] as const;
+const SOURCES = ["testsida", "testkort", "rekommendation", "fortsatt", "berattelse"] as const;
 type Mode = (typeof MODES)[number];
 type Source = (typeof SOURCES)[number];
 
